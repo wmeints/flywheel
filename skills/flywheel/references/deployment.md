@@ -1,0 +1,135 @@
+# Deployment: Vite build during `dotnet publish`
+
+A Flywheel app is only deployable when `wwwroot/build` (with `.vite/manifest.json`) ships with it.
+**When you set up Flywheel in a project, always add the targets below to the host web project's
+`.csproj`**, so `dotnet publish` runs the Vite build and puts the output in the publish folder. Nobody
+then has to remember `npm run build`, and CI, Docker and `dotnet publish` from an IDE all work alike.
+
+What the targets do:
+
+- Only on **publish**. `dotnet build` and `dotnet run` never call npm; use `npm run dev` there.
+- Check that Node.js is installed, and fail with a clear message if not.
+- Run `npm ci` when `node_modules` is missing (a clean CI checkout), then `npm run build`.
+- Add every file under `wwwroot/build/` (including the hidden `.vite/` folder) to the publish output.
+- Fail the publish if the manifest is missing, instead of shipping an app that renders a blank page.
+- `-p:SkipViteBuild=true` skips npm and publishes an existing `wwwroot/build` (for pipelines that
+  build the client in a separate step or container).
+
+## The `.csproj` snippet
+
+Paste this inside `<Project>` of the web project (the one that calls `AddInertia()`), next to the
+`DefaultItemExcludes` line from [root-view-and-vite.md](root-view-and-vite.md):
+
+```xml
+  <!-- Build the Vite client during dotnet publish and ship wwwroot/build with the app. -->
+  <PropertyGroup>
+    <!-- Folder with package.json and vite.config; change it if the client lives in a subfolder. -->
+    <ViteRoot>$(MSBuildProjectDirectory)/</ViteRoot>
+    <!-- Relative to this project. Must match build.outDir in vite.config and ViteOptions.BuildDirectory. -->
+    <ViteBuildDir>wwwroot/build/</ViteBuildDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Build output is added by ViteIncludeBuildOutput; a stale copy must not be picked up by globbing. -->
+    <Content Remove="$(ViteBuildDir)**" />
+    <None Remove="$(ViteBuildDir)**" />
+  </ItemGroup>
+
+  <Target Name="ViteEnsureNode" Condition="'$(SkipViteBuild)' != 'true'">
+    <Exec Command="node --version" ContinueOnError="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(NodeExitCode)' != '0'"
+           Text="Node.js is required to build the client assets. Install it from https://nodejs.org, or pass -p:SkipViteBuild=true when the assets are built separately." />
+  </Target>
+
+  <Target Name="ViteInstall" DependsOnTargets="ViteEnsureNode"
+          Condition="'$(SkipViteBuild)' != 'true' And !Exists('$(ViteRoot)node_modules')">
+    <Exec Command="npm ci" WorkingDirectory="$(ViteRoot)" />
+  </Target>
+
+  <Target Name="ViteBuild" AfterTargets="ComputeFilesToPublish" DependsOnTargets="ViteEnsureNode;ViteInstall"
+          Condition="'$(SkipViteBuild)' != 'true'">
+    <Exec Command="npm run build" WorkingDirectory="$(ViteRoot)" />
+  </Target>
+
+  <Target Name="ViteIncludeBuildOutput" AfterTargets="ComputeFilesToPublish" DependsOnTargets="ViteBuild">
+    <ItemGroup>
+      <ViteBuildFiles Include="$(MSBuildProjectDirectory)/$(ViteBuildDir)**" />
+      <ResolvedFileToPublish Include="@(ViteBuildFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>$(ViteBuildDir)%(ViteBuildFiles.RecursiveDir)%(ViteBuildFiles.Filename)%(ViteBuildFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ViteBuildDir).vite/manifest.json')"
+           Text="$(ViteBuildDir).vite/manifest.json is missing. Set build.manifest: true and build.outDir: '$(ViteBuildDir.TrimEnd('/'))' in vite.config. With -p:SkipViteBuild=true, run npm run build before publishing." />
+  </Target>
+```
+
+Requirements this relies on, all part of the standard setup:
+
+- `package.json` has a `"build": "vite build"` script, and `package-lock.json` is committed (`npm ci`
+  refuses to run without it).
+- `vite.config` has `build.manifest: true`, `build.outDir: 'wwwroot/build'` and `emptyOutDir: true`
+  (so old hashed files are cleared), and `base: '/build/'` for builds.
+- `wwwroot/build/` and `node_modules/` are in `.gitignore`.
+
+### Adapting it
+
+| Situation | Change |
+|---|---|
+| Client in a subfolder (e.g. `ClientApp/`) | `<ViteRoot>$(MSBuildProjectDirectory)/ClientApp/</ViteRoot>` and `build.outDir: '../wwwroot/build'` in vite.config; `ViteBuildDir` stays `wwwroot/build/`. Exclude `ClientApp/node_modules/**` in `DefaultItemExcludes`. |
+| Other build folder (`ViteOptions.BuildDirectory = "dist"`) | `<ViteBuildDir>wwwroot/dist/</ViteBuildDir>`, `build.outDir: 'wwwroot/dist'`, `base: '/dist/'`. |
+| pnpm / yarn | Replace `npm ci` with `pnpm install --frozen-lockfile` / `yarn install --immutable`, and `npm run build` with `pnpm build` / `yarn build`. |
+| Type checking should block a deploy | Make the build script `"tsc --noEmit && vite build"` (or `vue-tsc` / `svelte-check`). |
+
+Put the snippet only in the web host project, never in class libraries it references. If several web
+projects need it, move it into a `Vite.targets` file and `<Import Project="..\Vite.targets" />` it.
+
+## Verifying
+
+```bash
+rm -rf wwwroot/build
+dotnet publish -c Release -o ./publish
+ls -a publish/wwwroot/build/.vite        # manifest.json must be there
+cd publish && ASPNETCORE_ENVIRONMENT=Production dotnet <App>.dll
+```
+
+The page source must reference `/build/assets/main-<hash>.js`, not `localhost:5173`.
+
+## Docker
+
+With the targets in place a single stage that has both the .NET SDK and Node.js is enough. To keep
+Node out of the SDK image, build the client in its own stage and skip the npm step:
+
+```dockerfile
+FROM node:24-alpine AS client
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+WORKDIR /src
+COPY . .
+COPY --from=client /src/wwwroot/build ./wwwroot/build
+RUN dotnet publish -c Release -o /app -p:SkipViteBuild=true
+
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
+WORKDIR /app
+COPY --from=build /app .
+ENTRYPOINT ["dotnet", "App.dll"]
+```
+
+Add `node_modules`, `bin`, `obj` and `wwwroot/build` to `.dockerignore`.
+
+## Runtime notes
+
+- `app.UseStaticFiles()` (or `app.MapStaticAssets()`) must be in the pipeline to serve `/build/**`.
+- With `.AddHtmlRootTemplate("app.html")`, the template must be published too:
+  `<None Update="app.html" CopyToPublishDirectory="PreserveNewest" />`. Razor views are compiled in.
+- The production environment must not be `Development`, or Flywheel points the page at the Vite dev
+  server. Set `ViteOptions.UseDevServer = false` explicitly if the environment name is unusual.
+- The asset version is a hash of the manifest, so open tabs do a full reload after each deploy.

@@ -35,7 +35,9 @@ Works for MVC apps and minimal API apps (it registers the Razor view engine itse
 
 ## Option B: HTML template (`.AddHtmlRootTemplate("app.html")`)
 
-No MVC needed. The path is relative to the content root. Placeholders:
+No MVC needed. The path is relative to the content root. The template is not published by default:
+add `<ItemGroup><None Update="app.html" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>` to
+the `.csproj`. Placeholders:
 
 | Placeholder | Output |
 |---|---|
@@ -105,5 +107,6 @@ export default defineConfig(({ command }) => ({
 Add `<DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**</DefaultItemExcludes>` to the web
 project's `.csproj` so MSBuild ignores `node_modules`.
 
-Development: run `npm run dev` (Vite) and `dotnet run` side by side. Production: `npm run build`, then
-run with `ASPNETCORE_ENVIRONMENT=Production`. `app.UseStaticFiles()` must be in the pipeline.
+Development: run `npm run dev` (Vite) and `dotnet run` side by side. Production: `dotnet publish` runs the
+Vite build when the project has the targets from [deployment.md](deployment.md); run the output with
+`ASPNETCORE_ENVIRONMENT=Production`. `app.UseStaticFiles()` must be in the pipeline.
