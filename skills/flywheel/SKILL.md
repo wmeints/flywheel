@@ -1,6 +1,6 @@
 ---
 name: flywheel
-description: Build Inertia.js v3 apps on ASP.NET Core with the Flywheel NuGet package (React, Vue or Svelte + Vite, server-side routing, no API layer). Use when a project references Flywheel, or when the user wants to add Inertia to an ASP.NET Core app, render Inertia pages from minimal API endpoints or MVC controllers, or work with shared props, deferred/optional/merge props, validation errors, flash messages, Inertia redirects, the Razor or HTML root view, or the Vite integration.
+description: Build Inertia.js v3 apps on ASP.NET Core with the Flywheel NuGet package (React, Vue or Svelte + Vite, server-side routing, no API layer). Use when a project references Flywheel, or when the user wants to add Inertia to an ASP.NET Core app, render Inertia pages from minimal API endpoints or MVC controllers, or work with shared props, deferred/optional/merge props, validation errors, flash messages, Inertia redirects, the Razor or HTML root view, the Vite integration, or publishing/deploying the app with its client assets.
 ---
 
 # Flywheel: Inertia.js v3 for ASP.NET Core
@@ -50,6 +50,12 @@ app.Run();
 Add `builder.Services.AddControllersWithViews()` only when the app uses MVC controllers.
 Root view and Vite configuration details: [references/root-view-and-vite.md](references/root-view-and-vite.md).
 Client entry files for React, Vue and Svelte: [references/client.md](references/client.md).
+
+**Always make the app publishable as part of setup:** add the MSBuild targets from
+[references/deployment.md](references/deployment.md) to the web project's `.csproj`, so
+`dotnet publish` runs `npm ci` + `vite build` and includes `wwwroot/build` in the output. Do this
+for every new Flywheel app, and when an existing one lacks it. Verify with a `dotnet publish` that
+`wwwroot/build/.vite/manifest.json` ends up in the publish folder.
 
 ## Rendering pages
 
@@ -164,7 +170,7 @@ scrolling) instead of inventing an API.
 | Errors or flash never show up | Missing `AddSession()`/`UseSession()`, or `UseSession()` comes after `UseInertia()`. |
 | `Unknown page: X` in the browser | Component name in `Inertia.Render` does not match the file path under `src/Pages/`. |
 | Endless full page reloads | Asset version mismatch loop; the `X-Inertia-Version` differs every request. Check `InertiaOptions.Version` or the Vite manifest. |
-| Blank page in production | `npm run build` not run, or `ViteOptions.BuildDirectory` does not match `build.outDir`/`base` in `vite.config`. |
+| Blank page in production | Client assets not published (add the targets from [references/deployment.md](references/deployment.md)), or `ViteOptions.BuildDirectory` does not match `build.outDir`/`base` in `vite.config`. |
 | Redirect to an external URL shows in a modal / fails | Use `Inertia.Location(url)`, not `Redirect`. |
 | MVC form post binds `null` | Add `[FromBody]`; Inertia posts JSON. |
 | `The placeholder '{{ vite }}' needs Vite` | Call `.AddVite()` on the builder returned by `AddInertia()`. |

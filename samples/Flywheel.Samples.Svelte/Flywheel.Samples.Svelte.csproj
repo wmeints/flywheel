@@ -14,4 +14,49 @@
     <ProjectReference Include="..\Flywheel.Samples.Shared\Flywheel.Samples.Shared.csproj" />
   </ItemGroup>
 
+  <!-- Build the Vite client during dotnet publish and ship wwwroot/build with the app. -->
+  <PropertyGroup>
+    <!-- Folder with package.json and vite.config; change it if the client lives in a subfolder. -->
+    <ViteRoot>$(MSBuildProjectDirectory)/</ViteRoot>
+    <!-- Relative to this project. Must match build.outDir in vite.config and ViteOptions.BuildDirectory. -->
+    <ViteBuildDir>wwwroot/build/</ViteBuildDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Build output is added by ViteIncludeBuildOutput; a stale copy must not be picked up by globbing. -->
+    <Content Remove="$(ViteBuildDir)**" />
+    <None Remove="$(ViteBuildDir)**" />
+  </ItemGroup>
+
+  <Target Name="ViteEnsureNode" Condition="'$(SkipViteBuild)' != 'true'">
+    <Exec Command="node --version" ContinueOnError="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(NodeExitCode)' != '0'"
+           Text="Node.js is required to build the client assets. Install it from https://nodejs.org, or pass -p:SkipViteBuild=true when the assets are built separately." />
+  </Target>
+
+  <Target Name="ViteInstall" DependsOnTargets="ViteEnsureNode"
+          Condition="'$(SkipViteBuild)' != 'true' And !Exists('$(ViteRoot)node_modules')">
+    <Exec Command="npm ci" WorkingDirectory="$(ViteRoot)" />
+  </Target>
+
+  <Target Name="ViteBuild" AfterTargets="ComputeFilesToPublish" DependsOnTargets="ViteEnsureNode;ViteInstall"
+          Condition="'$(SkipViteBuild)' != 'true'">
+    <Exec Command="npm run build" WorkingDirectory="$(ViteRoot)" />
+  </Target>
+
+  <Target Name="ViteIncludeBuildOutput" AfterTargets="ComputeFilesToPublish" DependsOnTargets="ViteBuild">
+    <ItemGroup>
+      <ViteBuildFiles Include="$(MSBuildProjectDirectory)/$(ViteBuildDir)**" />
+      <ResolvedFileToPublish Include="@(ViteBuildFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>$(ViteBuildDir)%(ViteBuildFiles.RecursiveDir)%(ViteBuildFiles.Filename)%(ViteBuildFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/$(ViteBuildDir).vite/manifest.json')"
+           Text="$(ViteBuildDir).vite/manifest.json is missing. Set build.manifest: true and build.outDir: '$(ViteBuildDir.TrimEnd('/'))' in vite.config. With -p:SkipViteBuild=true, run npm run build before publishing." />
+  </Target>
+
 </Project>
