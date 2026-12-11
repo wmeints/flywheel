@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Flywheel\Flywheel.csproj" />
+    <ProjectReference Include="..\Flywheel.Samples.Shared\Flywheel.Samples.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

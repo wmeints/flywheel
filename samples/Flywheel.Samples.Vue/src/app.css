@@ -1,0 +1,16 @@
+:root { font-family: system-ui, sans-serif; color: #1f2328; background: #f6f8fa; }
+body { margin: 0; }
+.shell { max-width: 44rem; margin: 0 auto; padding: 1.5rem; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+nav { display: flex; gap: 1rem; }
+nav a { color: #0969da; text-decoration: none; }
+nav a.active { font-weight: 600; text-decoration: underline; }
+.card { background: white; border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+.flash { background: #dafbe1; border: 1px solid #4ac26b; border-radius: 6px; padding: 0.5rem 0.75rem; }
+.error { color: #cf222e; margin: 0.5rem 0 0; }
+form.card { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+form.card input { flex: 1; padding: 0.4rem; }
+.todos { list-style: none; padding: 0; }
+.todos li { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #d0d7de; }
+.todos li.done label { text-decoration: line-through; color: #656d76; }
+button.link { background: none; border: none; color: #cf222e; cursor: pointer; }
