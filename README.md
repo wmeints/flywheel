@@ -200,9 +200,20 @@ All use Vite 8. Run one in development:
 
 ```sh
 cd samples/Flywheel.Samples.React
-npm install
-npm run dev          # Vite dev server on :5173 (one sample at a time)
-dotnet run           # in a second terminal
+dotnet run           # runs npm install if needed and starts the Vite dev server on :5173
+```
+
+In development `AddVite()` starts the Vite dev server (`npm run dev`) with the app and stops it when the
+app stops. If something already listens on `ViteOptions.DevServerUrl` (for example `npm run dev` in another
+terminal) that server is used instead. Turn it off with `vite.StartDevServer = false`.
+
+To use pnpm instead of npm (`pnpm install` and `pnpm run dev`), add `.WithPnpm()`:
+
+```csharp
+builder.Services.AddInertia()
+    .AddRazorRootView()
+    .AddVite(vite => vite.Entries = ["src/main.tsx"])
+    .WithPnpm();
 ```
 
 For production assets run `npm run build` (outputs to `wwwroot/build`) and start with `ASPNETCORE_ENVIRONMENT=Production`.

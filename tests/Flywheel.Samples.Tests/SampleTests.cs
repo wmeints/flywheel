@@ -10,13 +10,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Flywheel.Samples.Tests;
 
-public sealed class ReactSampleTests(WebApplicationFactory<react::Program> factory)
+public sealed class ReactSampleTests(SampleAppFactory<react::Program> factory)
     : SampleTests<react::Program>(factory, "React", "src/main.tsx", reactRefresh: true);
 
-public sealed class VueSampleTests(WebApplicationFactory<vue::Program> factory)
+public sealed class VueSampleTests(SampleAppFactory<vue::Program> factory)
     : SampleTests<vue::Program>(factory, "Vue", "src/main.ts", reactRefresh: false);
 
-public sealed class SvelteSampleTests(WebApplicationFactory<svelte::Program> factory)
+public sealed class SvelteSampleTests(SampleAppFactory<svelte::Program> factory)
     : SampleTests<svelte::Program>(factory, "Svelte", "src/main.ts", reactRefresh: false);
 
 /// <summary>
@@ -24,8 +24,8 @@ public sealed class SvelteSampleTests(WebApplicationFactory<svelte::Program> fac
 /// Vite dev server and no frontend build is needed).
 /// </summary>
 public abstract partial class SampleTests<TEntryPoint>(
-    WebApplicationFactory<TEntryPoint> factory, string frontend, string entry, bool reactRefresh)
-    : IClassFixture<WebApplicationFactory<TEntryPoint>>
+    SampleAppFactory<TEntryPoint> factory, string frontend, string entry, bool reactRefresh)
+    : IClassFixture<SampleAppFactory<TEntryPoint>>
     where TEntryPoint : class
 {
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;

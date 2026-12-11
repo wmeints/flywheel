@@ -110,6 +110,7 @@ the integration styles so that every adapter path is exercised by a real app.
 | `InertiaMiddleware` | Version mismatch → `409`; registers an `OnStarting` callback that converts `302`→`303`; reflashes data when forcing a reload. |
 | `IRootViewRenderer` | `RazorRootViewRenderer` executes the Razor root view (works from minimal APIs too, via a synthetic `ActionContext`); `HtmlTemplateRootViewRenderer` fills placeholders in a static HTML file – no MVC required. |
 | `ViteAssets` | Emits `<script>`/`<link>` tags: dev server (`@vite/client`, optional React refresh preamble) or production manifest (entry JS, CSS of entry and its imports, `modulepreload`s). |
+| `ViteDevServer` | Hosted service added by `AddVite`. In development, when nothing listens at `DevServerUrl`, runs `npm install` (if `node_modules` is missing) and `npm run dev`, waits until the port accepts connections, and kills the process tree when the app stops. |
 | Tag helpers | `<inertia />` (page script + root div) and `<vite entry="…" />` / `<vite-react-refresh />` for Razor root views. |
 
 ### 3.3 Key design decisions

@@ -5,9 +5,16 @@ A Flywheel app is only deployable when `wwwroot/build` (with `.vite/manifest.jso
 `.csproj`**, so `dotnet publish` runs the Vite build and puts the output in the publish folder. Nobody
 then has to remember `npm run build`, and CI, Docker and `dotnet publish` from an IDE all work alike.
 
+**Match the package manager used in development.** The snippet below uses npm. If the app calls
+`.WithPnpm()` after `.AddVite(...)` (development runs `pnpm install`/`pnpm run dev`), or the project
+has a `pnpm-lock.yaml`, apply the [pnpm](#pnpm) changes as well, and use pnpm in Docker and CI. A
+deployment built with npm from a pnpm project ignores the lockfile and can ship different package
+versions than the ones tested in development.
+
 What the targets do:
 
-- Only on **publish**. `dotnet build` and `dotnet run` never call npm; use `npm run dev` there.
+- Only on **publish**. `dotnet build` never calls npm; in development `AddVite()` starts `npm run dev`
+  (`pnpm run dev` with `.WithPnpm()`) when the app runs.
 - Check that Node.js is installed, and fail with a clear message if not.
 - Run `npm ci` when `node_modules` is missing (a clean CI checkout), then `npm run build`.
 - Add every file under `wwwroot/build/` (including the hidden `.vite/` folder) to the publish output.
@@ -81,11 +88,54 @@ Requirements this relies on, all part of the standard setup:
 |---|---|
 | Client in a subfolder (e.g. `ClientApp/`) | `<ViteRoot>$(MSBuildProjectDirectory)/ClientApp/</ViteRoot>` and `build.outDir: '../wwwroot/build'` in vite.config; `ViteBuildDir` stays `wwwroot/build/`. Exclude `ClientApp/node_modules/**` in `DefaultItemExcludes`. |
 | Other build folder (`ViteOptions.BuildDirectory = "dist"`) | `<ViteBuildDir>wwwroot/dist/</ViteBuildDir>`, `build.outDir: 'wwwroot/dist'`, `base: '/dist/'`. |
-| pnpm / yarn | Replace `npm ci` with `pnpm install --frozen-lockfile` / `yarn install --immutable`, and `npm run build` with `pnpm build` / `yarn build`. |
+| pnpm (app uses `.WithPnpm()`) | Required, not optional: see [pnpm](#pnpm). |
+| yarn | Replace `npm ci` with `yarn install --immutable` and `npm run build` with `yarn build`; set `vite.InstallCommand = "yarn install"` and `vite.DevServerCommand = "yarn dev"` in `AddVite(...)` so development matches. |
 | Type checking should block a deploy | Make the build script `"tsc --noEmit && vite build"` (or `vue-tsc` / `svelte-check`). |
 
 Put the snippet only in the web host project, never in class libraries it references. If several web
 projects need it, move it into a `Vite.targets` file and `<Import Project="..\Vite.targets" />` it.
+
+## pnpm
+
+When development uses pnpm (`.WithPnpm()`), the deployment must use pnpm too. Make these changes to
+the snippet:
+
+1. Add a check that pnpm is installed, after `ViteEnsureNode`:
+
+   ```xml
+     <Target Name="ViteEnsurePnpm" DependsOnTargets="ViteEnsureNode" Condition="'$(SkipViteBuild)' != 'true'">
+       <Exec Command="pnpm --version" ContinueOnError="true" StandardOutputImportance="low">
+         <Output TaskParameter="ExitCode" PropertyName="PnpmExitCode" />
+       </Exec>
+       <Error Condition="'$(PnpmExitCode)' != '0'"
+              Text="pnpm is required to build the client assets. Install it with 'npm install -g pnpm', or pass -p:SkipViteBuild=true when the assets are built separately." />
+     </Target>
+   ```
+
+2. Replace the `ViteInstall` and `ViteBuild` targets:
+
+   ```xml
+     <Target Name="ViteInstall" DependsOnTargets="ViteEnsurePnpm"
+             Condition="'$(SkipViteBuild)' != 'true' And !Exists('$(ViteRoot)node_modules')">
+       <Exec Command="pnpm install --frozen-lockfile" WorkingDirectory="$(ViteRoot)" />
+     </Target>
+
+     <Target Name="ViteBuild" AfterTargets="ComputeFilesToPublish" DependsOnTargets="ViteEnsurePnpm;ViteInstall"
+             Condition="'$(SkipViteBuild)' != 'true'">
+       <Exec Command="pnpm run build" WorkingDirectory="$(ViteRoot)" />
+     </Target>
+   ```
+
+3. In the `ViteIncludeBuildOutput` error text, say `pnpm run build` instead of `npm run build`.
+
+Also:
+
+- Commit `pnpm-lock.yaml` and delete any `package-lock.json` (`--frozen-lockfile` fails without an
+  up-to-date `pnpm-lock.yaml`). Optionally pin the version with `"packageManager": "pnpm@<version>"`
+  in `package.json`.
+- In CI, install pnpm before `dotnet publish` (for GitHub Actions: `pnpm/action-setup` before
+  `actions/setup-node` with `cache: pnpm`).
+- In Docker, use the pnpm client stage below.
 
 ## Verifying
 
@@ -121,6 +171,18 @@ FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app .
 ENTRYPOINT ["dotnet", "App.dll"]
+```
+
+With pnpm (the app uses `.WithPnpm()`), the client stage becomes:
+
+```dockerfile
+FROM node:24-alpine AS client
+WORKDIR /src
+RUN npm install -g pnpm
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm run build
 ```
 
 Add `node_modules`, `bin`, `obj` and `wwwroot/build` to `.dockerignore`.

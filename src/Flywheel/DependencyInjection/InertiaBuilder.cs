@@ -54,6 +54,8 @@ public sealed class InertiaBuilder
     /// <summary>
     /// Serves client side assets built with Vite: from the dev server in development, from the build manifest
     /// in production. In production the asset version is a hash of the manifest, so clients reload after a deploy.
+    /// In development the dev server is started with the app unless it already runs
+    /// (see <see cref="ViteOptions.StartDevServer"/>).
     /// </summary>
     public InertiaBuilder AddVite(Action<ViteOptions>? configure = null)
     {
@@ -72,6 +74,22 @@ public sealed class InertiaBuilder
                 ? new StaticVersionProvider(sp.GetRequiredService<IOptions<InertiaOptions>>())
                 : new FileHashVersionProvider(vite.ManifestPath);
         }));
+        Services.AddHostedService<ViteDevServer>();
+        return this;
+    }
+
+    /// <summary>
+    /// Uses pnpm instead of npm in development: the dev server is started with <c>pnpm run dev</c> and missing
+    /// dependencies are installed with <c>pnpm install</c>. Overrides <see cref="ViteOptions.DevServerCommand"/>
+    /// and <see cref="ViteOptions.InstallCommand"/>, wherever they are set. Use together with <see cref="AddVite"/>.
+    /// </summary>
+    public InertiaBuilder WithPnpm()
+    {
+        Services.PostConfigure<ViteOptions>(options =>
+        {
+            options.DevServerCommand = "pnpm run dev";
+            options.InstallCommand = "pnpm install";
+        });
         return this;
     }
 }
