@@ -5,7 +5,7 @@ Core 11. Build React, Vue or Svelte single-page apps with server-side routing
 and controllers — no API layer needed. One result type serves both
 **minimal API endpoints** and **MVC controllers**.
 
-See [docs/architecture.md](docs/architecture.md) for the design.
+See [docs/architecture.md](https://github.com/wmeints/flywheel/blob/main/docs/architecture.md) for the design.
 
 ## Quick start
 
