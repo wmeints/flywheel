@@ -3,10 +3,35 @@
   <PropertyGroup>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- NuGet package metadata. The release workflow overrides Version from the git tag. -->
+  <PropertyGroup>
     <PackageId>Flywheel</PackageId>
+    <Version>0.1.0-dev</Version>
+    <Authors>Willem Meints</Authors>
+    <Copyright>Copyright (c) 2026 Willem Meints</Copyright>
     <Description>Inertia.js v3 server-side adapter for ASP.NET Core minimal APIs and MVC.</Description>
     <PackageTags>inertia;inertiajs;aspnetcore;spa;vite</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/wmeints/flywheel</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/wmeints/flywheel</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <!-- Source Link (built into the SDK) plus a symbol package for step-through debugging. -->
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
