@@ -173,6 +173,21 @@ the full explanation of this method.
 
 Not yet supported: server-side rendering, once props, infinite scroll props, live props.
 
+## Agent skill
+
+This repository ships an [agent skill](skills/flywheel/SKILL.md) that teaches
+Claude Code (and other coding agents) how to use Flywheel: setup, rendering pages,
+forms and validation, the prop helpers, the root view and Vite. Add it to your
+project with the [`skills`](https://github.com/vercel-labs/skills) CLI:
+
+```sh
+npx skills add wmeints/flywheel --skill flywheel -a claude-code
+```
+
+Leave out `-a claude-code` to choose your agents interactively, or add `-g` to
+install it for your user instead of the project. Pin a release with
+`wmeints/flywheel@<tag>`.
+
 ## Samples
 
 | Sample                            | Server style    | Root view     | Frontend | URL                   |
