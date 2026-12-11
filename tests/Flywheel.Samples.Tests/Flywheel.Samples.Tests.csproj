@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Every sample has a top-level Program class; aliases keep them apart. -->
+    <ProjectReference Include="..\..\samples\Flywheel.Samples.React\Flywheel.Samples.React.csproj" Aliases="react" />
+    <ProjectReference Include="..\..\samples\Flywheel.Samples.Vue\Flywheel.Samples.Vue.csproj" Aliases="vue" />
+    <ProjectReference Include="..\..\samples\Flywheel.Samples.Svelte\Flywheel.Samples.Svelte.csproj" Aliases="svelte" />
+  </ItemGroup>
+
+</Project>
