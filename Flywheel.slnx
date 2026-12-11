@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Flywheel/Flywheel.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Flywheel.Samples.Shared/Flywheel.Samples.Shared.csproj" />
+    <Project Path="samples/Flywheel.Samples.React/Flywheel.Samples.React.csproj" />
+    <Project Path="samples/Flywheel.Samples.Vue/Flywheel.Samples.Vue.csproj" />
+    <Project Path="samples/Flywheel.Samples.Svelte/Flywheel.Samples.Svelte.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Flywheel.Tests/Flywheel.Tests.csproj" />
+    <Project Path="tests/Flywheel.IntegrationTests/Flywheel.IntegrationTests.csproj" />
+    <Project Path="tests/Flywheel.Samples.Tests/Flywheel.Samples.Tests.csproj" />
+  </Folder>
+</Solution>
