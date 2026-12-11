@@ -73,6 +73,11 @@ Unknown placeholders throw at render time.
 | `DevServerUrl` | `http://localhost:5173` | must match `server.port`/`origin` in `vite.config` |
 | `UseDevServer` | `true` in Development | set explicitly to override |
 | `BuildDirectory` | `build` | folder under `wwwroot`; must match `build.outDir` and `base` |
+| `StartDevServer` | `true` | start the dev server with the app when the dev server is used and nothing listens at `DevServerUrl` yet |
+| `ProjectDirectory` | `""` | folder with `package.json`, relative to the content root |
+| `DevServerCommand` | `npm run dev` | run through the shell in `ProjectDirectory`; stopped (with its child processes) when the app stops |
+| `InstallCommand` | `npm install` | runs first when `node_modules` is missing; `null` skips it |
+| `DevServerStartTimeout` | 30 s | how long startup waits for the dev server to listen |
 
 In production, assets come from `wwwroot/<BuildDirectory>/.vite/manifest.json` and the Inertia asset
 version is a hash of that manifest, so clients reload automatically after a deploy. Without `AddVite`,
@@ -107,6 +112,10 @@ export default defineConfig(({ command }) => ({
 Add `<DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**</DefaultItemExcludes>` to the web
 project's `.csproj` so MSBuild ignores `node_modules`.
 
-Development: run `npm run dev` (Vite) and `dotnet run` side by side. Production: `dotnet publish` runs the
+Development: `dotnet run` is enough; `AddVite()` installs the npm packages if needed and starts
+`npm run dev` with the app. A dev server that is already running is reused. Add `.WithPnpm()` after
+`.AddVite(...)` to use `pnpm install` and `pnpm run dev` instead; it overrides `DevServerCommand` and
+`InstallCommand`. With `.WithPnpm()`, publish with pnpm too: see
+[deployment.md](deployment.md#pnpm). Production: `dotnet publish` runs the
 Vite build when the project has the targets from [deployment.md](deployment.md); run the output with
 `ASPNETCORE_ENVIRONMENT=Production`. `app.UseStaticFiles()` must be in the pipeline.

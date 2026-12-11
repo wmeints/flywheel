@@ -92,6 +92,39 @@ public class BuilderRegistrationTests : IDisposable
     }
 
     [Fact]
+    public void AddVite_UsesNpmByDefault()
+    {
+        using var provider = Build(b => b.AddVite());
+        var options = provider.GetRequiredService<IOptions<ViteOptions>>().Value;
+
+        Assert.Equal("npm run dev", options.DevServerCommand);
+        Assert.Equal("npm install", options.InstallCommand);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithPnpm_UsesPnpmCommands_InAnyOrder(bool pnpmFirst)
+    {
+        static void Vite(ViteOptions o) => o.DevServerCommand = "npm run start";
+        using var provider = Build(b =>
+        {
+            if (pnpmFirst)
+            {
+                b.WithPnpm().AddVite(Vite);
+            }
+            else
+            {
+                b.AddVite(Vite).WithPnpm();
+            }
+        });
+        var options = provider.GetRequiredService<IOptions<ViteOptions>>().Value;
+
+        Assert.Equal("pnpm run dev", options.DevServerCommand);
+        Assert.Equal("pnpm install", options.InstallCommand);
+    }
+
+    [Fact]
     public void AddVite_DevServer_KeepsStaticVersion()
     {
         using var provider = Build(b => b.AddVite(o => o.UseDevServer = true));

@@ -57,6 +57,13 @@ Client entry files for React, Vue and Svelte: [references/client.md](references/
 for every new Flywheel app, and when an existing one lacks it. Verify with a `dotnet publish` that
 `wwwroot/build/.vite/manifest.json` ends up in the publish folder.
 
+**Use one package manager for development and deployment.** If the app calls `.WithPnpm()` (or has a
+`pnpm-lock.yaml`), pnpm must be used everywhere: use the pnpm variant of the publish targets
+([references/deployment.md](references/deployment.md#pnpm)), `pnpm` in Dockerfiles and CI, and commit
+`pnpm-lock.yaml`, not `package-lock.json`. Never mix in `npm ci`/`npm install`: it ignores the pnpm
+lockfile and installs different versions than development. The reverse also holds: if the project
+uses pnpm for deployment, add `.WithPnpm()` so `dotnet run` uses it too.
+
 ## Rendering pages
 
 ```csharp
