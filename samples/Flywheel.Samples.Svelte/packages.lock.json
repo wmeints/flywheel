@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net11.0": {
+      "flywheel": {
+        "type": "Project"
+      },
+      "flywheel.samples.shared": {
+        "type": "Project",
+        "dependencies": {
+          "Flywheel": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}
