@@ -357,13 +357,13 @@ public class SsrRegistrationTests : IDisposable
     public void Dispose() => _root.Dispose();
 
     [Fact]
-    public void AddSsr_RegistersGatewayAndServer_Once()
+    public void WithSsr_RegistersGatewayAndServer_Once()
     {
         var services = new ServiceCollection();
         services.AddSingleton<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(_root);
         services.AddSingleton<IHostEnvironment>(_root);
         services.AddLogging();
-        services.AddInertia().AddVite(o => o.UseDevServer = true).AddSsr(o => o.Url = "http://ssr:1").AddSsr();
+        services.AddInertia().AddVite(o => o.UseDevServer = true).WithSsr(o => o.Url = "http://ssr:1").WithSsr();
         using var provider = services.BuildServiceProvider();
 
         var gateway = Assert.IsType<HttpSsrGateway>(provider.GetRequiredService<ISsrGateway>());

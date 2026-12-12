@@ -13,7 +13,7 @@ builder.Services.AddScoped<ISharedPropsProvider>(_ => new SampleSharedProps("Rea
 builder.Services.AddInertia()
     .AddRazorRootView()
     .AddVite(vite => vite.Entries = ["src/main.tsx"])
-    .AddSsr();
+    .WithSsr();
 
 var app = builder.Build();
 

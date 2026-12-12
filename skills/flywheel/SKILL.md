@@ -167,7 +167,7 @@ public sealed class AppSharedProps : ISharedPropsProvider
 
 ## Server-side rendering
 
-`.AddSsr()` (after `.AddVite(...)`) renders first visits with Node.js. It needs the `@inertiajs/vite`
+`.WithSsr()` (after `.AddVite(...)`) renders first visits with Node.js. It needs the `@inertiajs/vite`
 plugin, an SSR build (`vite build --ssr` → `ssr/ssr.mjs`), a client entry **without** a `setup`
 callback, and `<inertia-head />` / `{{ inertia-head }}` in the root view's `<head>`. Rendering falls
 back to the client on any failure. Opt out with `.WithoutSsr()` on a result,

@@ -12,7 +12,7 @@ builder.Services.AddScoped<ISharedPropsProvider>(_ => new SampleSharedProps("Sve
 builder.Services.AddInertia()
     .AddHtmlRootTemplate("app.html")
     .AddVite(vite => vite.Entries = ["src/main.ts"])
-    .AddSsr();
+    .WithSsr();
 
 var app = builder.Build();
 

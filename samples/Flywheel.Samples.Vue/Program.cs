@@ -12,7 +12,7 @@ builder.Services.AddScoped<ISharedPropsProvider>(_ => new SampleSharedProps("Vue
 builder.Services.AddInertia()
     .AddRazorRootView()
     .AddVite(vite => vite.Entries = ["src/main.ts"])
-    .AddSsr();
+    .WithSsr();
 
 var app = builder.Build();
 

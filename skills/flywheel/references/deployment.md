@@ -23,7 +23,7 @@ What the targets do:
   build the client in a separate step or container).
 - With server-side rendering ([ssr.md](ssr.md)), also add the SSR bundle (`ssr/`, built by
   `vite build --ssr` as part of `npm run build`) to the publish output. These are the lines marked
-  `SSR` in the snippet; leave them out when the app does not call `.AddSsr()`.
+  `SSR` in the snippet; leave them out when the app does not call `.WithSsr()`.
 
 ## The `.csproj` snippet
 
@@ -207,7 +207,7 @@ With SSR the runtime image needs Node.js to run `ssr/ssr.mjs`. The bundle is sel
 `node_modules` is not needed. For example, install it into the ASP.NET image
 (`RUN apt-get update && apt-get install -y --no-install-recommends nodejs`, check that the version
 is 22 or later), or run the SSR server as its own container from a `node` image and set
-`StartServer = false`, `EnsureBundleExists = false` and `Url` in `AddSsr(...)`.
+`StartServer = false`, `EnsureBundleExists = false` and `Url` in `WithSsr(...)`.
 
 ## Runtime notes
 

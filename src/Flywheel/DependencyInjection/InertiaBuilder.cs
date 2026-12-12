@@ -91,7 +91,7 @@ public sealed class InertiaBuilder
     /// When rendering fails the page is rendered on the client. Put <c>&lt;inertia-head /&gt;</c> (or
     /// <c>{{ inertia-head }}</c>) in the root view's <c>&lt;head&gt;</c> for the title and meta tags.
     /// </summary>
-    public InertiaBuilder AddSsr(Action<SsrOptions>? configure = null)
+    public InertiaBuilder WithSsr(Action<SsrOptions>? configure = null)
     {
         var options = Services.AddOptions<SsrOptions>();
         if (configure is not null)

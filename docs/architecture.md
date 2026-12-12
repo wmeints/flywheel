@@ -92,7 +92,7 @@ the integration styles so that every adapter path is exercised by a real app.
 | `ISharedPropsProvider` | DI hook for app-wide shared data (current user, app name …) – the equivalent of Laravel's `HandleInertiaRequests::share`. |
 | `InertiaOptions` | Root view name, root element id, version, history encryption, JSON options, global shared props. |
 | `ViteOptions` | Dev-server URL, build directory, manifest path, React refresh, entry points. |
-| `services.AddInertia(...)` | Returns an `InertiaBuilder` with `.AddRazorRootView()`, `.AddHtmlRootTemplate(path)`, `.AddVite(...)`, `.AddSsr(...)`. |
+| `services.AddInertia(...)` | Returns an `InertiaBuilder` with `.AddRazorRootView()`, `.AddHtmlRootTemplate(path)`, `.AddVite(...)`, `.WithSsr(...)`. |
 | `SsrOptions`, `ISsrGateway`, `SsrResponse` | Server-side rendering: Node SSR server URL and bundle, timeout, excluded paths; the gateway seam; the rendered `head`/`body`. |
 | `app.UseInertia()` | Adds `InertiaMiddleware`. |
 | `ModelState.ToInertiaErrors()` | MVC validation → Inertia errors dictionary. `InertiaValidator.TryValidate` does the same for minimal APIs via DataAnnotations. |
@@ -111,8 +111,8 @@ the integration styles so that every adapter path is exercised by a real app.
 | `InertiaMiddleware` | Version mismatch → `409`; registers an `OnStarting` callback that converts `302`→`303`; reflashes data when forcing a reload. |
 | `IRootViewRenderer` | `RazorRootViewRenderer` executes the Razor root view (works from minimal APIs too, via a synthetic `ActionContext`); `HtmlTemplateRootViewRenderer` fills placeholders in a static HTML file – no MVC required. |
 | `ViteAssets` | Emits `<script>`/`<link>` tags: dev server (`@vite/client`, optional React refresh preamble) or production manifest (entry JS, CSS of entry and its imports, `modulepreload`s). |
-| `HttpSsrGateway` | Added by `AddSsr`. Skips SSR when it is disabled, the path is excluded or the bundle is missing; otherwise posts the page JSON to `/__inertia_ssr` (Vite dev server) or `{Url}/render` (SSR server) with a timeout, and returns `{ head, body }` or `null`. |
-| `SsrServer` | Hosted service added by `AddSsr`. Outside the Vite dev server, starts `node ssr/ssr.mjs` (shutting down a stale server on the port first), waits until it listens, and kills it when the app stops. |
+| `HttpSsrGateway` | Added by `WithSsr`. Skips SSR when it is disabled, the path is excluded or the bundle is missing; otherwise posts the page JSON to `/__inertia_ssr` (Vite dev server) or `{Url}/render` (SSR server) with a timeout, and returns `{ head, body }` or `null`. |
+| `SsrServer` | Hosted service added by `WithSsr`. Outside the Vite dev server, starts `node ssr/ssr.mjs` (shutting down a stale server on the port first), waits until it listens, and kills it when the app stops. |
 | `ViteDevServer` | Hosted service added by `AddVite`. In development, when nothing listens at `DevServerUrl`, runs `npm install` (if `node_modules` is missing) and `npm run dev`, waits until the port accepts connections, and kills the process tree when the app stops. |
 | Tag helpers | `<inertia />` (page script + root div) and `<vite entry="…" />` / `<vite-react-refresh />` for Razor root views. |
 

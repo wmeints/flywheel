@@ -1,6 +1,6 @@
 # Server-side rendering (SSR)
 
-With `.AddSsr()`, the first visit to a page is rendered to HTML by Node.js, as in Inertia's
+With `.WithSsr()`, the first visit to a page is rendered to HTML by Node.js, as in Inertia's
 [Laravel SSR](https://laravel.com/inertia/docs/server-side-rendering). The browser shows content
 before the JavaScript loads, and the client then hydrates it. Inertia visits after the first one are
 plain JSON, as before. If rendering fails for any reason, the page is rendered on the client.
@@ -18,7 +18,7 @@ Both endpoints take the page object as JSON and answer `{ "head": [...], "body":
 builder.Services.AddInertia()
     .AddRazorRootView()                       // or .AddHtmlRootTemplate("app.html")
     .AddVite(vite => vite.Entries = ["src/main.tsx"])
-    .AddSsr();                                // after AddVite
+    .WithSsr();                                // after AddVite
 ```
 
 The root view's `<head>` gets the server-rendered head elements (`<Head>` title, meta tags, and the
@@ -36,7 +36,7 @@ dev server's CSS links):
 
 | Option | Default | Notes |
 |---|---|---|
-| `Enabled` | `true` | turn off from config/tests without removing `AddSsr()` |
+| `Enabled` | `true` | turn off from config/tests without removing `WithSsr()` |
 | `Url` | `http://127.0.0.1:13714` | must match `ssr.port`/`ssr.host` of the `@inertiajs/vite` plugin |
 | `BundlePath` | `ssr/ssr.mjs` | relative to the content root; output of `vite build --ssr` |
 | `EnsureBundleExists` | `true` | skip SSR when the bundle is missing; set `false` when the SSR server runs elsewhere |

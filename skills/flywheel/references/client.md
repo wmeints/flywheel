@@ -5,7 +5,7 @@ Install the Inertia v3 client for the framework plus Vite and its plugin, for ex
 
 Pages live in `src/Pages/`; `Inertia.Render("Todos/Index", …)` resolves to `src/Pages/Todos/Index.*`.
 
-With server-side rendering (`.AddSsr()`, see [ssr.md](ssr.md)), leave out the `setup` callback in the
+With server-side rendering (`.WithSsr()`, see [ssr.md](ssr.md)), leave out the `setup` callback in the
 entries below. Without it, `createInertiaApp` hydrates the server-rendered page, or renders it when
 SSR was skipped, and the `@inertiajs/vite` plugin can use the same file as the server renderer:
 

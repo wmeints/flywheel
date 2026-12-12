@@ -170,7 +170,7 @@ the full explanation of this method.
 | [External redirects](https://laravel.com/inertia/docs/redirects#external-redirects)        | `Inertia.Location(url)`                                                                     |
 | [303 after PUT/PATCH/DELETE](https://laravel.com/inertia/docs/redirects#303-response-code) | automatic (`UseInertia`)                                                                    |
 | [History encryption](https://laravel.com/inertia/docs/history-encryption)                  | `InertiaOptions.EncryptHistory`, `.WithEncryptHistory()`, `.WithClearHistory()`             |
-| [Server-side rendering](https://laravel.com/inertia/docs/server-side-rendering)            | `.AddSsr()`, `<inertia-head />`, `.WithoutSsr()`, `SsrOptions.ExcludePaths`                 |
+| [Server-side rendering](https://laravel.com/inertia/docs/server-side-rendering)            | `.WithSsr()`, `<inertia-head />`, `.WithoutSsr()`, `SsrOptions.ExcludePaths`                 |
 
 Not yet supported: once props, infinite scroll props, live props.
 
@@ -184,7 +184,7 @@ HTML at once, and the client hydrates it.
 builder.Services.AddInertia()
     .AddRazorRootView()
     .AddVite(vite => vite.Entries = ["src/main.tsx"])
-    .AddSsr();
+    .WithSsr();
 ```
 
 ```cshtml
