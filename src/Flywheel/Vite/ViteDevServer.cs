@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Net.Sockets;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -32,7 +31,7 @@ internal sealed partial class ViteDevServer(
         }
 
         var uri = new Uri(_options.DevServerUrl);
-        if (await IsListeningAsync(uri, cancellationToken))
+        if (await ChildProcess.IsListeningAsync(uri, cancellationToken))
         {
             LogAlreadyRunning(logger, _options.DevServerUrl);
             return;
@@ -77,7 +76,7 @@ internal sealed partial class ViteDevServer(
                 return;
             }
 
-            if (await IsListeningAsync(uri, cancellationToken))
+            if (await ChildProcess.IsListeningAsync(uri, cancellationToken))
             {
                 LogReady(logger, _options.DevServerUrl);
                 return;
@@ -91,84 +90,14 @@ internal sealed partial class ViteDevServer(
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        Stop();
+        ChildProcess.Stop(ref _process);
         return Task.CompletedTask;
     }
 
-    public void Dispose() => Stop();
+    public void Dispose() => ChildProcess.Stop(ref _process);
 
-    private void Stop()
-    {
-        var process = Interlocked.Exchange(ref _process, null);
-        if (process is null)
-        {
-            return;
-        }
-
-        try
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            // Exited in the meantime.
-        }
-        finally
-        {
-            process.Dispose();
-        }
-    }
-
-    /// <summary>Runs a command line through the shell so <c>npm</c> (<c>npm.cmd</c> on Windows) resolves.</summary>
-    private Process Start(string commandLine, string directory)
-    {
-        var info = OperatingSystem.IsWindows()
-            ? new ProcessStartInfo("cmd.exe", ["/d", "/s", "/c", commandLine])
-            : new ProcessStartInfo("/bin/sh", ["-c", commandLine]);
-
-        info.WorkingDirectory = directory;
-        info.UseShellExecute = false;
-        info.RedirectStandardOutput = true;
-        info.RedirectStandardError = true;
-        // Keep Vite off the terminal's stdin so its keyboard shortcuts don't compete with the app.
-        info.RedirectStandardInput = true;
-
-        var process = new Process { StartInfo = info };
-        process.OutputDataReceived += (_, e) => Forward(e.Data, LogLevel.Information);
-        process.ErrorDataReceived += (_, e) => Forward(e.Data, LogLevel.Warning);
-        process.Start();
-        process.StandardInput.Close();
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-        return process;
-    }
-
-    private void Forward(string? line, LogLevel level)
-    {
-        if (!string.IsNullOrWhiteSpace(line))
-        {
-            LogOutput(logger, level, line);
-        }
-    }
-
-    private static async Task<bool> IsListeningAsync(Uri uri, CancellationToken cancellationToken)
-    {
-        using var client = new TcpClient();
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(1));
-        try
-        {
-            await client.ConnectAsync(uri.Host, uri.Port, timeout.Token);
-            return true;
-        }
-        catch (Exception ex) when (ex is SocketException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
-        {
-            return false;
-        }
-    }
+    private Process Start(string commandLine, string directory) =>
+        ChildProcess.Start(commandLine, directory, (line, level) => LogOutput(logger, level, line));
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Using the Vite dev server already running at {Url}.")]
     private static partial void LogAlreadyRunning(ILogger logger, string url);

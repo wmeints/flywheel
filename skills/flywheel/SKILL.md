@@ -1,6 +1,6 @@
 ---
 name: flywheel
-description: Build Inertia.js v3 apps on ASP.NET Core with the Flywheel NuGet package (React, Vue or Svelte + Vite, server-side routing, no API layer). Use when a project references Flywheel, or when the user wants to add Inertia to an ASP.NET Core app, render Inertia pages from minimal API endpoints or MVC controllers, or work with shared props, deferred/optional/merge props, validation errors, flash messages, Inertia redirects, the Razor or HTML root view, the Vite integration, or publishing/deploying the app with its client assets.
+description: Build Inertia.js v3 apps on ASP.NET Core with the Flywheel NuGet package (React, Vue or Svelte + Vite, server-side routing, no API layer). Use when a project references Flywheel, or when the user wants to add Inertia to an ASP.NET Core app, render Inertia pages from minimal API endpoints or MVC controllers, or work with shared props, deferred/optional/merge props, validation errors, flash messages, Inertia redirects, the Razor or HTML root view, the Vite integration, server-side rendering (SSR) with Node.js, or publishing/deploying the app with its client assets.
 ---
 
 # Flywheel: Inertia.js v3 for ASP.NET Core
@@ -50,6 +50,7 @@ app.Run();
 Add `builder.Services.AddControllersWithViews()` only when the app uses MVC controllers.
 Root view and Vite configuration details: [references/root-view-and-vite.md](references/root-view-and-vite.md).
 Client entry files for React, Vue and Svelte: [references/client.md](references/client.md).
+Server-side rendering with Node.js: [references/ssr.md](references/ssr.md).
 
 **Always make the app publishable as part of setup:** add the MSBuild targets from
 [references/deployment.md](references/deployment.md) to the web project's `.csproj`, so
@@ -164,9 +165,18 @@ public sealed class AppSharedProps : ISharedPropsProvider
 `HttpContext.Inertia().EncryptHistory()` per request. Call `.WithClearHistory()` /
 `HttpContext.Inertia().ClearHistory()` on logout.
 
+## Server-side rendering
+
+`.AddSsr()` (after `.AddVite(...)`) renders first visits with Node.js. It needs the `@inertiajs/vite`
+plugin, an SSR build (`vite build --ssr` → `ssr/ssr.mjs`), a client entry **without** a `setup`
+callback, and `<inertia-head />` / `{{ inertia-head }}` in the root view's `<head>`. Rendering falls
+back to the client on any failure. Opt out with `.WithoutSsr()` on a result,
+`HttpContext.Inertia().WithoutSsr()`, or `SsrOptions.ExcludePaths(...)`. Full setup, options and
+troubleshooting: [references/ssr.md](references/ssr.md).
+
 ## Not supported (do not try to use)
 
-Server-side rendering (SSR), once props, infinite scroll props, live props, and dot-notation partial
+Once props, infinite scroll props, live props, and dot-notation partial
 reloads of nested props. Suggest an alternative (for example `Merge` + `Optional` for infinite
 scrolling) instead of inventing an API.
 

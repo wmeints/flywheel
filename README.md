@@ -170,8 +170,57 @@ the full explanation of this method.
 | [External redirects](https://laravel.com/inertia/docs/redirects#external-redirects)        | `Inertia.Location(url)`                                                                     |
 | [303 after PUT/PATCH/DELETE](https://laravel.com/inertia/docs/redirects#303-response-code) | automatic (`UseInertia`)                                                                    |
 | [History encryption](https://laravel.com/inertia/docs/history-encryption)                  | `InertiaOptions.EncryptHistory`, `.WithEncryptHistory()`, `.WithClearHistory()`             |
+| [Server-side rendering](https://laravel.com/inertia/docs/server-side-rendering)            | `.AddSsr()`, `<inertia-head />`, `.WithoutSsr()`, `SsrOptions.ExcludePaths`                 |
 
-Not yet supported: server-side rendering, once props, infinite scroll props, live props.
+Not yet supported: once props, infinite scroll props, live props.
+
+### Server-side rendering
+
+Flywheel renders the first visit to a page with Node.js, the same way Inertia does
+[in Laravel](https://laravel.com/inertia/docs/server-side-rendering). The browser gets the page's
+HTML at once, and the client hydrates it.
+
+```csharp
+builder.Services.AddInertia()
+    .AddRazorRootView()
+    .AddVite(vite => vite.Entries = ["src/main.tsx"])
+    .AddSsr();
+```
+
+```cshtml
+<head>
+    ...
+    <vite />
+    <inertia-head />   @* {{ inertia-head }} in an HTML template *@
+</head>
+```
+
+On the client, add the `@inertiajs/vite` plugin with an SSR build, and remove the `setup` callback
+from `createInertiaApp`, so it hydrates server-rendered pages:
+
+```ts
+// vite.config.ts
+plugins: [react(), inertia({ ssr: { entry: 'src/main.tsx', port: 13714, host: '127.0.0.1' } })],
+build: isSsrBuild
+  ? { outDir: 'ssr', rollupOptions: { input: 'src/main.tsx', output: { entryFileNames: 'ssr.mjs' } } }
+  : { /* client build as before */ },
+ssr: command === 'build' ? { noExternal: true } : undefined,
+```
+
+```json
+"build": "vite build && vite build --ssr"
+```
+
+- **Development:** the Vite dev server renders pages at `/__inertia_ssr`, with hot reloading. There is
+  no separate process.
+- **Production:** Flywheel starts `node ssr/ssr.mjs` with the app (Laravel's `inertia:start-ssr`)
+  and posts each first visit to `http://127.0.0.1:13714/render`. Set `StartServer = false` and `Url`
+  to use an SSR server that runs elsewhere.
+- **Failures** (missing bundle, server down, timeout, render error) fall back to client side
+  rendering and are logged. `ThrowOnError = true` makes them throw instead, which is useful in tests.
+
+All three samples use SSR. See [skills/flywheel/references/ssr.md](skills/flywheel/references/ssr.md)
+for every option, publishing and troubleshooting.
 
 ## Agent skill
 

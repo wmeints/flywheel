@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
@@ -12,6 +12,7 @@
     "svelte": "^5.60.2"
   },
   "devDependencies": {
+    "@inertiajs/vite": "^3.11.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",

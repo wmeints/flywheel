@@ -16,12 +16,16 @@
     <ViteRoot>$(MSBuildProjectDirectory)/</ViteRoot>
     <!-- Relative to this project. Must match build.outDir in vite.config and ViteOptions.BuildDirectory. -->
     <ViteBuildDir>wwwroot/build/</ViteBuildDir>
+    <!-- Relative to this project. Must match the SSR build.outDir in vite.config and SsrOptions.BundlePath. -->
+    <ViteSsrDir>ssr/</ViteSsrDir>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Build output is added by ViteIncludeBuildOutput; a stale copy must not be picked up by globbing. -->
     <Content Remove="$(ViteBuildDir)**" />
     <None Remove="$(ViteBuildDir)**" />
+    <Content Remove="$(ViteSsrDir)**" />
+    <None Remove="$(ViteSsrDir)**" />
   </ItemGroup>
 
   <Target Name="ViteEnsureNode" Condition="'$(SkipViteBuild)' != 'true'">
@@ -47,6 +51,13 @@
       <ViteBuildFiles Include="$(MSBuildProjectDirectory)/$(ViteBuildDir)**" />
       <ResolvedFileToPublish Include="@(ViteBuildFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
         <RelativePath>$(ViteBuildDir)%(ViteBuildFiles.RecursiveDir)%(ViteBuildFiles.Filename)%(ViteBuildFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+      <!-- The server-side rendering bundle, run with node next to the app. -->
+      <ViteSsrFiles Include="$(MSBuildProjectDirectory)/$(ViteSsrDir)**" />
+      <ResolvedFileToPublish Include="@(ViteSsrFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>$(ViteSsrDir)%(ViteSsrFiles.RecursiveDir)%(ViteSsrFiles.Filename)%(ViteSsrFiles.Extension)</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
         <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
       </ResolvedFileToPublish>

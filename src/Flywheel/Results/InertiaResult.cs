@@ -15,6 +15,7 @@ public sealed class InertiaResult : IResult, IActionResult, IStatusCodeHttpResul
     private readonly Dictionary<string, object?> _viewData = new(StringComparer.Ordinal);
     private bool? _encryptHistory;
     private bool? _clearHistory;
+    private bool _withoutSsr;
 
     internal InertiaResult(string component, object? props)
     {
@@ -62,6 +63,13 @@ public sealed class InertiaResult : IResult, IActionResult, IStatusCodeHttpResul
         return this;
     }
 
+    /// <summary>Renders this page on the client only, even when server-side rendering is on.</summary>
+    public InertiaResult WithoutSsr()
+    {
+        _withoutSsr = true;
+        return this;
+    }
+
     /// <inheritdoc />
     public async Task ExecuteAsync(HttpContext httpContext)
     {
@@ -86,6 +94,13 @@ public sealed class InertiaResult : IResult, IActionResult, IStatusCodeHttpResul
         var renderer = services.GetService<IRootViewRenderer>() ?? throw new InvalidOperationException(
             "No Inertia root view renderer is registered. Call AddRazorRootView() or AddHtmlRootTemplate(...) on the " +
             "builder returned by AddInertia().");
+
+        var inertia = httpContext.Inertia();
+        if (!_withoutSsr && !inertia.SsrDisabled && services.GetService<ISsrGateway>() is { } ssr)
+        {
+            inertia.SsrResponse = await ssr.RenderAsync(httpContext, page, httpContext.RequestAborted);
+        }
+
         await renderer.RenderAsync(httpContext, page, _viewData);
     }
 

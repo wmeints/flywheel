@@ -21,6 +21,9 @@ What the targets do:
 - Fail the publish if the manifest is missing, instead of shipping an app that renders a blank page.
 - `-p:SkipViteBuild=true` skips npm and publishes an existing `wwwroot/build` (for pipelines that
   build the client in a separate step or container).
+- With server-side rendering ([ssr.md](ssr.md)), also add the SSR bundle (`ssr/`, built by
+  `vite build --ssr` as part of `npm run build`) to the publish output. These are the lines marked
+  `SSR` in the snippet; leave them out when the app does not call `.AddSsr()`.
 
 ## The `.csproj` snippet
 
@@ -34,12 +37,17 @@ Paste this inside `<Project>` of the web project (the one that calls `AddInertia
     <ViteRoot>$(MSBuildProjectDirectory)/</ViteRoot>
     <!-- Relative to this project. Must match build.outDir in vite.config and ViteOptions.BuildDirectory. -->
     <ViteBuildDir>wwwroot/build/</ViteBuildDir>
+    <!-- SSR: relative to this project. Must match the SSR build.outDir in vite.config and SsrOptions.BundlePath. -->
+    <ViteSsrDir>ssr/</ViteSsrDir>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Build output is added by ViteIncludeBuildOutput; a stale copy must not be picked up by globbing. -->
     <Content Remove="$(ViteBuildDir)**" />
     <None Remove="$(ViteBuildDir)**" />
+    <!-- SSR -->
+    <Content Remove="$(ViteSsrDir)**" />
+    <None Remove="$(ViteSsrDir)**" />
   </ItemGroup>
 
   <Target Name="ViteEnsureNode" Condition="'$(SkipViteBuild)' != 'true'">
@@ -65,6 +73,13 @@ Paste this inside `<Project>` of the web project (the one that calls `AddInertia
       <ViteBuildFiles Include="$(MSBuildProjectDirectory)/$(ViteBuildDir)**" />
       <ResolvedFileToPublish Include="@(ViteBuildFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
         <RelativePath>$(ViteBuildDir)%(ViteBuildFiles.RecursiveDir)%(ViteBuildFiles.Filename)%(ViteBuildFiles.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+      <!-- SSR: the server-side rendering bundle, run with node next to the app. -->
+      <ViteSsrFiles Include="$(MSBuildProjectDirectory)/$(ViteSsrDir)**" />
+      <ResolvedFileToPublish Include="@(ViteSsrFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>$(ViteSsrDir)%(ViteSsrFiles.RecursiveDir)%(ViteSsrFiles.Filename)%(ViteSsrFiles.Extension)</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
         <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
       </ResolvedFileToPublish>
@@ -165,6 +180,7 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY . .
 COPY --from=client /src/wwwroot/build ./wwwroot/build
+# With SSR: COPY --from=client /src/ssr ./ssr
 RUN dotnet publish -c Release -o /app -p:SkipViteBuild=true
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0
@@ -185,7 +201,13 @@ COPY . .
 RUN pnpm run build
 ```
 
-Add `node_modules`, `bin`, `obj` and `wwwroot/build` to `.dockerignore`.
+Add `node_modules`, `bin`, `obj` and `wwwroot/build` (and `ssr` with SSR) to `.dockerignore`.
+
+With SSR the runtime image needs Node.js to run `ssr/ssr.mjs`. The bundle is self-contained, so
+`node_modules` is not needed. For example, install it into the ASP.NET image
+(`RUN apt-get update && apt-get install -y --no-install-recommends nodejs`, check that the version
+is 22 or later), or run the SSR server as its own container from a `node` image and set
+`StartServer = false`, `EnsureBundleExists = false` and `Url` in `AddSsr(...)`.
 
 ## Runtime notes
 
@@ -195,3 +217,5 @@ Add `node_modules`, `bin`, `obj` and `wwwroot/build` to `.dockerignore`.
 - The production environment must not be `Development`, or Flywheel points the page at the Vite dev
   server. Set `ViteOptions.UseDevServer = false` explicitly if the environment name is unusual.
 - The asset version is a hash of the manifest, so open tabs do a full reload after each deploy.
+- With SSR, the app starts `node ssr/ssr.mjs` itself and stops it on shutdown. Check the startup log
+  for "The SSR server is ready", and check that the page source has `data-server-rendered="true"`.

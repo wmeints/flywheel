@@ -2,6 +2,7 @@ using Flywheel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -75,6 +76,39 @@ public sealed class InertiaBuilder
                 : new FileHashVersionProvider(vite.ManifestPath);
         }));
         Services.AddHostedService<ViteDevServer>();
+        return this;
+    }
+
+    /// <summary>
+    /// Renders the first visit to a page on the server with Node.js, like Inertia's server-side rendering in
+    /// Laravel. The client side app needs the <c>@inertiajs/vite</c> plugin and an SSR build
+    /// (<c>vite build --ssr</c>):
+    /// <list type="bullet">
+    /// <item>With the Vite dev server, pages are rendered by the dev server itself, with hot reloading.</item>
+    /// <item>Otherwise the SSR bundle (<see cref="SsrOptions.BundlePath"/>) is started with <c>node</c> when the
+    /// app starts (<see cref="SsrOptions.StartServer"/>), and pages are rendered at <see cref="SsrOptions.Url"/>.</item>
+    /// </list>
+    /// When rendering fails the page is rendered on the client. Put <c>&lt;inertia-head /&gt;</c> (or
+    /// <c>{{ inertia-head }}</c>) in the root view's <c>&lt;head&gt;</c> for the title and meta tags.
+    /// </summary>
+    public InertiaBuilder AddSsr(Action<SsrOptions>? configure = null)
+    {
+        var options = Services.AddOptions<SsrOptions>();
+        if (configure is not null)
+        {
+            options.Configure(configure);
+        }
+
+        // A render per first visit: keep the HTTP client quiet, failures are logged by the gateway.
+        Services.AddHttpClient(HttpSsrGateway.HttpClientName).RemoveAllLoggers();
+        Services.Replace(ServiceDescriptor.Singleton<ISsrGateway>(sp => new HttpSsrGateway(
+            sp.GetRequiredService<IHttpClientFactory>(),
+            sp.GetRequiredService<IOptions<SsrOptions>>(),
+            sp.GetRequiredService<IOptions<InertiaOptions>>(),
+            sp.GetRequiredService<IHostEnvironment>(),
+            sp.GetRequiredService<ILogger<HttpSsrGateway>>(),
+            sp.GetService<ViteAssets>())));
+        Services.AddHostedService<SsrServer>();
         return this;
     }
 
