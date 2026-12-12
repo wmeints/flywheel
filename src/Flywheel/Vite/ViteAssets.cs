@@ -31,7 +31,8 @@ public sealed class ViteAssets
     /// <summary>The location of the production build manifest.</summary>
     public string ManifestPath { get; }
 
-    private string DevServer => _options.DevServerUrl.TrimEnd('/');
+    /// <summary>The URL of the Vite dev server, without a trailing slash.</summary>
+    internal string DevServer => _options.DevServerUrl.TrimEnd('/');
 
     /// <summary>
     /// Renders the tags for the given entry points, or for <see cref="ViteOptions.Entries"/> when none are given.

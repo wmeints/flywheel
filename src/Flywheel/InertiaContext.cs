@@ -30,6 +30,16 @@ public sealed class InertiaContext
     /// <summary>Whether the client clears its encrypted history.</summary>
     public bool ShouldClearHistory { get; private set; }
 
+    /// <summary>Whether the page of this request is rendered on the client only. See <see cref="WithoutSsr"/>.</summary>
+    public bool SsrDisabled { get; private set; }
+
+    /// <summary>
+    /// The page rendered on the server for this request, or <c>null</c> when it is rendered on the client.
+    /// Set before the root view is rendered; custom <see cref="IRootViewRenderer"/>s use it in place of the
+    /// empty root element (see <see cref="InertiaHtml.RootElement(PageObject, InertiaOptions, SsrResponse?)"/>).
+    /// </summary>
+    public SsrResponse? SsrResponse { get; internal set; }
+
     /// <summary>Shares a prop with the page rendered for this request.</summary>
     public InertiaContext Share(string key, object? value)
     {
@@ -69,6 +79,16 @@ public sealed class InertiaContext
     public InertiaContext EncryptHistory(bool encrypt = true)
     {
         EncryptHistoryOverride = encrypt;
+        return this;
+    }
+
+    /// <summary>
+    /// Renders the page of this request on the client only, for example from middleware for pages that use
+    /// browser APIs while rendering.
+    /// </summary>
+    public InertiaContext WithoutSsr()
+    {
+        SsrDisabled = true;
         return this;
     }
 

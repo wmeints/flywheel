@@ -138,7 +138,8 @@ builder.Services.AddInertia()
     .AddVite(vite => vite.Entries = ["src/main.ts"]);
 ```
 
-Root template (`app.html`), using `{{ inertia }}`, `{{ vite }}`, `{{ vite-react-refresh }}` and `{{ viewData.title }}`:
+Root template (`app.html`), using `{{ inertia }}`, `{{ vite }}`, `{{ vite-react-refresh }}`, `{{ inertia-head }}` (for
+[server-side rendering](#server-side-rendering)) and `{{ viewData.title }}`:
 
 ```html
 <!DOCTYPE html>
@@ -170,8 +171,79 @@ the full explanation of this method.
 | [External redirects](https://laravel.com/inertia/docs/redirects#external-redirects)        | `Inertia.Location(url)`                                                                     |
 | [303 after PUT/PATCH/DELETE](https://laravel.com/inertia/docs/redirects#303-response-code) | automatic (`UseInertia`)                                                                    |
 | [History encryption](https://laravel.com/inertia/docs/history-encryption)                  | `InertiaOptions.EncryptHistory`, `.WithEncryptHistory()`, `.WithClearHistory()`             |
+| [Server-side rendering](https://laravel.com/inertia/docs/server-side-rendering)            | `.WithSsr()`, `<inertia-head />`, `.WithoutSsr()`, `SsrOptions.ExcludePaths`                 |
 
-Not yet supported: server-side rendering, once props, infinite scroll props, live props.
+Not yet supported: once props, infinite scroll props, live props.
+
+### Server-side rendering
+
+Flywheel renders the first visit to a page with Node.js, the same way Inertia does
+[in Laravel](https://laravel.com/inertia/docs/server-side-rendering). The browser gets the page's
+HTML at once, and the client hydrates it.
+
+```csharp
+builder.Services.AddInertia()
+    .AddRazorRootView()
+    .AddVite(vite => vite.Entries = ["src/main.tsx"])
+    .WithSsr();
+```
+
+```cshtml
+<head>
+    ...
+    <vite />
+    <inertia-head />   @* {{ inertia-head }} in an HTML template *@
+</head>
+```
+
+On the client, install the `@inertiajs/vite` plugin (`npm install -D @inertiajs/vite`), add it with an
+SSR build, and remove the `setup` callback from `createInertiaApp`, so it hydrates server-rendered pages.
+The plugin turns the same entry file into the server renderer, so no separate `ssr.tsx` is needed:
+
+```ts
+// vite.config.ts
+plugins: [react(), inertia({ ssr: { entry: 'src/main.tsx', port: 13714, host: '127.0.0.1' } })],
+build: isSsrBuild
+  ? { outDir: 'ssr', rollupOptions: { input: 'src/main.tsx', output: { entryFileNames: 'ssr.mjs' } } }
+  : { /* client build as before */ },
+ssr: command === 'build' ? { noExternal: true } : undefined,
+```
+
+```json
+"build": "vite build && vite build --ssr"
+```
+
+- **Development:** the Vite dev server renders pages at `/__inertia_ssr`, with hot reloading. There is
+  no separate process.
+- **Production:** Flywheel starts `node ssr/ssr.mjs` with the app (Laravel's `inertia:start-ssr`)
+  and posts each first visit to `http://127.0.0.1:13714/render`. Set `StartServer = false` and `Url`
+  to use an SSR server that runs elsewhere.
+- **Failures** (missing bundle, server down, timeout, render error) fall back to client side
+  rendering and are logged. `ThrowOnError = true` makes them throw instead, which is useful in tests.
+
+Configure SSR with `SsrOptions`, and turn it off for some pages:
+
+```csharp
+builder.Services.AddInertia()
+    .AddRazorRootView()
+    .AddVite(vite => vite.Entries = ["src/main.tsx"])
+    .WithSsr(ssr =>
+    {
+        ssr.Timeout = TimeSpan.FromSeconds(2);   // per render, then client side rendering
+        ssr.ExcludePaths("admin/*", "dashboard"); // always render these on the client
+    });
+
+app.MapGet("/editor", () => Inertia.Render("Editor").WithoutSsr()); // one response
+// HttpContext.Inertia().WithoutSsr() does the same for the current request, from middleware or filters.
+```
+
+**Deploying:** production hosts need Node.js at run time to run `ssr/ssr.mjs`. The bundle is
+self-contained (no `node_modules` needed), but it must be published with the app: see the `ViteSsrDir`
+lines in the samples' `.csproj` files and
+[skills/flywheel/references/deployment.md](skills/flywheel/references/deployment.md).
+
+All three samples use SSR. See [skills/flywheel/references/ssr.md](skills/flywheel/references/ssr.md)
+for every option, publishing and troubleshooting.
 
 ## Agent skill
 
@@ -216,7 +288,7 @@ builder.Services.AddInertia()
     .WithPnpm();
 ```
 
-For production assets run `npm run build` (outputs to `wwwroot/build`) and start with `ASPNETCORE_ENVIRONMENT=Production`.
+For production assets run `npm run build` (outputs to `wwwroot/build`, and the SSR bundle to `ssr/ssr.mjs`) and start with `ASPNETCORE_ENVIRONMENT=Production`.
 
 ## Tests
 
@@ -224,6 +296,6 @@ For production assets run `npm run build` (outputs to `wwwroot/build`) and start
 dotnet test --solution Flywheel.slnx
 ```
 
-* `tests/Flywheel.Tests` – unit tests per component (121)
+* `tests/Flywheel.Tests` – unit tests per component (168)
 * `tests/Flywheel.IntegrationTests` – the protocol end to end against an in-memory minimal API host and MVC host (20)
 * `tests/Flywheel.Samples.Tests` – smoke tests against the three samples (9)

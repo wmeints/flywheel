@@ -8,7 +8,8 @@ namespace Flywheel;
 /// <summary>
 /// Renders the root document from a static HTML template, so apps without MVC can use Inertia. Placeholders:
 /// <list type="bullet">
-/// <item><c>{{ inertia }}</c> – the page object and the element the app is mounted in.</item>
+/// <item><c>{{ inertia }}</c> – the page object and the element the app is mounted in (with the page rendered on the server, when SSR is on).</item>
+/// <item><c>{{ inertia-head }}</c> – the <c>&lt;head&gt;</c> elements of a page rendered on the server; empty otherwise.</item>
 /// <item><c>{{ vite }}</c> – tags for the configured Vite entries; <c>{{ vite:src/a.ts,src/b.css }}</c> for specific ones.</item>
 /// <item><c>{{ vite-react-refresh }}</c> – the React refresh preamble (development only).</item>
 /// <item><c>{{ viewData.key }}</c> – HTML encoded view data passed with <see cref="InertiaResult.WithViewData"/>.</item>
@@ -20,16 +21,20 @@ public sealed partial class HtmlTemplateRootViewRenderer(string template, IOptio
     /// <inheritdoc />
     public Task RenderAsync(HttpContext context, PageObject page, IReadOnlyDictionary<string, object?> viewData)
     {
-        var html = Placeholder().Replace(template, match => Replace(match.Groups[1].Value, page, viewData));
+        var ssr = context.Features.Get<InertiaContext>()?.SsrResponse;
+        var html = Placeholder().Replace(template, match => Replace(match.Groups[1].Value, page, ssr, viewData));
         context.Response.ContentType = "text/html; charset=utf-8";
         return context.Response.WriteAsync(html, context.RequestAborted);
     }
 
-    private string Replace(string token, PageObject page, IReadOnlyDictionary<string, object?> viewData)
+    private string Replace(string token, PageObject page, SsrResponse? ssr, IReadOnlyDictionary<string, object?> viewData)
     {
-        if (token == "inertia")
+        switch (token)
         {
-            return InertiaHtml.RootElement(page, options.Value);
+            case "inertia":
+                return InertiaHtml.RootElement(page, options.Value, ssr);
+            case "inertia-head":
+                return InertiaHtml.Head(ssr);
         }
 
         if (token.StartsWith("viewData.", StringComparison.Ordinal))

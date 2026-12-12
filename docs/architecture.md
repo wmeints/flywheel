@@ -92,7 +92,8 @@ the integration styles so that every adapter path is exercised by a real app.
 | `ISharedPropsProvider` | DI hook for app-wide shared data (current user, app name …) – the equivalent of Laravel's `HandleInertiaRequests::share`. |
 | `InertiaOptions` | Root view name, root element id, version, history encryption, JSON options, global shared props. |
 | `ViteOptions` | Dev-server URL, build directory, manifest path, React refresh, entry points. |
-| `services.AddInertia(...)` | Returns an `InertiaBuilder` with `.AddRazorRootView()`, `.AddHtmlRootTemplate(path)`, `.AddVite(...)`. |
+| `services.AddInertia(...)` | Returns an `InertiaBuilder` with `.AddRazorRootView()`, `.AddHtmlRootTemplate(path)`, `.AddVite(...)`, `.WithSsr(...)`. |
+| `SsrOptions`, `ISsrGateway`, `SsrResponse` | Server-side rendering: Node SSR server URL and bundle, timeout, excluded paths; the gateway seam; the rendered `head`/`body`. |
 | `app.UseInertia()` | Adds `InertiaMiddleware`. |
 | `ModelState.ToInertiaErrors()` | MVC validation → Inertia errors dictionary. `InertiaValidator.TryValidate` does the same for minimal APIs via DataAnnotations. |
 
@@ -110,6 +111,8 @@ the integration styles so that every adapter path is exercised by a real app.
 | `InertiaMiddleware` | Version mismatch → `409`; registers an `OnStarting` callback that converts `302`→`303`; reflashes data when forcing a reload. |
 | `IRootViewRenderer` | `RazorRootViewRenderer` executes the Razor root view (works from minimal APIs too, via a synthetic `ActionContext`); `HtmlTemplateRootViewRenderer` fills placeholders in a static HTML file – no MVC required. |
 | `ViteAssets` | Emits `<script>`/`<link>` tags: dev server (`@vite/client`, optional React refresh preamble) or production manifest (entry JS, CSS of entry and its imports, `modulepreload`s). |
+| `HttpSsrGateway` | Added by `WithSsr`. Skips SSR when it is disabled, the path is excluded or the bundle is missing; otherwise posts the page JSON to `/__inertia_ssr` (Vite dev server) or `{Url}/render` (SSR server) with a timeout, and returns `{ head, body }` or `null`. |
+| `SsrServer` | Hosted service added by `WithSsr`. Outside the Vite dev server, starts `node ssr/ssr.mjs` (shutting down a stale server on the port first), waits until it listens, and kills it when the app stops. |
 | `ViteDevServer` | Hosted service added by `AddVite`. In development, when nothing listens at `DevServerUrl`, runs `npm install` (if `node_modules` is missing) and `npm run dev`, waits until the port accepts connections, and kills the process tree when the app stops. |
 | Tag helpers | `<inertia />` (page script + root div) and `<vite entry="…" />` / `<vite-react-refresh />` for Razor root views. |
 
@@ -126,12 +129,19 @@ the integration styles so that every adapter path is exercised by a real app.
    filters, endpoints and controllers can all contribute shared data or flash without static state.
 5. **Flash and errors survive one redirect through an abstraction** (`IFlashStore`); the session
    implementation is the default when `AddSession()` is configured.
-6. **No SSR in v1.** The root renderers are the seam where an SSR gateway (HTTP call to the Inertia
-   SSR server) would slot in later.
+6. **SSR is an HTTP call to Node.js, with client rendering as the fallback.** For first visits
+   `InertiaResult` asks an `ISsrGateway` to render the page before the root view runs, and stores the
+   result in `InertiaContext.SsrResponse`. The root renderers (`<inertia />`, `<inertia-head />`,
+   `{{ inertia }}`, `{{ inertia-head }}`) then output the server-rendered body and head instead of the
+   empty mount element. `HttpSsrGateway` posts the page object to the Vite dev server's
+   `/__inertia_ssr` endpoint (from `@inertiajs/vite`) in development, and to the Inertia SSR server's
+   `/render` in production. `SsrServer` (a hosted service) runs that server, `node ssr/ssr.mjs`, with
+   the app. A missing bundle, an unreachable server, a timeout or a render error is logged, and
+   `null` is returned, so the page is rendered on the client.
 
 ### 3.4 Out of scope for v1 (seams are in place)
 
-Server-side rendering, once props, infinite-scroll props, live props (`liveProps`), and dot-notation
+Once props, infinite-scroll props, live props (`liveProps`), and dot-notation
 partial reloads of nested props.
 
 ## 4. Testing strategy (red → green → refactor)
